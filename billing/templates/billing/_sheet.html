@@ -1,0 +1,26 @@
+{# One invoice copy. `sheet` comes from billing.sheet.build_sheet() - the same data the PDF is drawn from. #}
+<div class="invoice-sheet">
+  <table class="inv-table">
+    <colgroup>{% for i in sheet.grid_range %}<col style="width:1.6667%">{% endfor %}</colgroup>
+    {% for section in sheet.sections %}
+    <tbody class="{{ section.css }}">
+      {% for row in section.rows %}
+      <tr{% if row.css %} class="{{ row.css }}"{% endif %}{% if row.height %} style="height:{{ row.height }}px"{% endif %}>
+        {% for cell in row.cells %}
+        <td colspan="{{ cell.colspan }}" style="{{ cell.style }}">
+          {% if cell.kind == "company" %}
+          <div class="company-cell">
+            {% if cell.logo_url %}<img class="inv-logo" src="{{ cell.logo_url }}" alt="">{% endif %}
+            <div>{% for line in cell.lines %}{% for text, bold in line %}{% if bold %}<b>{{ text }}</b>{% else %}{{ text }}{% endif %}{% endfor %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+          </div>
+          {% else %}
+          {% for line in cell.lines %}{% for text, bold in line %}{% if bold %}<b>{{ text }}</b>{% else %}{{ text }}{% endif %}{% endfor %}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</div>

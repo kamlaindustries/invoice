@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Products &amp; Customers - {{ company.name }}{% endblock %}
+{% block nav_products %}active{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h4 class="mb-0"><i class="bi bi-diagram-3-fill"></i> All Products</h4>
+  <div class="d-flex gap-2">
+    <form method="get" class="d-flex gap-2"><input class="form-control" type="search" name="p" value="{{ q }}" placeholder="Search name or HSN"><button class="btn btn-outline-secondary">Search</button></form>
+    <a class="btn btn-outline-primary" href="{% url 'product-create' %}">Add Product +</a>
+  </div>
+</div>
+<div class="card shadow-sm mb-4"><div class="table-responsive">
+  <table class="table table-hover mb-0">
+    <thead class="table-light"><tr><th>#</th><th>Product</th><th>HSN</th><th class="text-end">Rate</th><th>Unit</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for p in products %}
+      <tr {% if not p.is_active %}class="text-muted"{% endif %}>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ p.name }}{% if not p.is_active %} <span class="badge bg-secondary">inactive</span>{% endif %}</td>
+        <td>{{ p.hsn }}</td><td class="text-end">{{ p.rate }}</td><td>{{ p.unit }}</td>
+        <td>{{ p.cgst }}%</td><td>{{ p.sgst }}%</td><td>{{ p.igst }}%</td>
+        <td class="text-nowrap">
+          <a class="me-2" href="{% url 'product-update' p.pk %}"><i class="bi bi-pencil-square"></i> Edit</a>
+          <form class="d-inline" method="post" action="{% url 'product-delete' p.pk %}" onsubmit="return confirm('Delete {{ p.name|escapejs }}?');">{% csrf_token %}
+            <button class="btn btn-link p-0 text-danger"><i class="bi bi-trash3-fill"></i> Delete</button></form>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No products yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h4 class="mb-0"><i class="bi bi-people-fill"></i> All Customers</h4>
+  <a class="btn btn-outline-primary" href="{% url 'new_customer' %}">Add Customer <i class="bi bi-person-plus-fill"></i></a>
+</div>
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table table-hover mb-0">
+    <thead class="table-light"><tr><th>#</th><th>Customer</th><th>Address</th><th>Place</th><th>GSTIN</th><th>Phone</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for c in customers %}
+      <tr>
+        <td>{{ forloop.counter }}</td><td>{{ c.name }}</td><td>{{ c.address }}</td><td>{{ c.place }}</td><td>{{ c.gstin|default:"-" }}</td><td>{{ c.phone }}</td>
+        <td class="text-nowrap">
+          <a class="me-2" href="{% url 'customer-update' c.pk %}"><i class="bi bi-pencil-square"></i> Edit</a>
+          <form class="d-inline" method="post" action="{% url 'customer-delete' c.pk %}" onsubmit="return confirm('Delete {{ c.name|escapejs }}? Existing invoices are not affected.');">{% csrf_token %}
+            <button class="btn btn-link p-0 text-danger"><i class="bi bi-trash-fill"></i> Delete</button></form>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No customers yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

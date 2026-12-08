@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.invoice_num }} - {{ company.name }}{% endblock %}
+{% block nav_invoices %}active{% endblock %}
+{% block content %}
+<div class="no-print">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h4 class="mb-0"><i class="bi bi-receipt-cutoff"></i> Invoice {{ invoice.invoice_num }}</h4>
+      <div class="text-muted">
+        {{ invoice.invoice_type }} &middot; {{ invoice.date|date:"d/M/Y" }} &middot;
+        <span class="badge badge-status-{{ invoice.status }}">{{ invoice.get_status_display }}</span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <div class="btn-group">
+        <a class="btn btn-primary" href="{% url 'invoice-pdf' invoice.pk %}"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
+        <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"></button>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="{% url 'invoice-pdf' invoice.pk %}">PDF - single copy</a></li>
+          <li><a class="dropdown-item" href="{% url 'invoice-pdf' invoice.pk %}?copies=2">PDF - Original + Duplicate</a></li>
+          <li><a class="dropdown-item" target="_blank" href="{% url 'invoice-pdf' invoice.pk %}?inline=1">Open PDF in new tab</a></li>
+        </ul>
+      </div>
+      <button class="btn btn-outline-primary" id="print-single"><i class="bi bi-printer"></i> Print Single</button>
+      <button class="btn btn-outline-primary" id="print-two"><i class="bi bi-printer-fill"></i> Print (2 copies)</button>
+      <a class="btn btn-outline-secondary" href="{% url 'invoice-update' invoice.pk %}"><i class="bi bi-pencil-square"></i> Edit</a>
+      <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#mail"><i class="bi bi-envelope-fill"></i> Send by Email</button>
+      <a class="btn btn-outline-secondary" href="{% url 'invoice-create' %}?copy={{ invoice.pk }}"><i class="bi bi-files"></i> Duplicate</a>
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Status</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          {% for value, label in invoice.STATUS_CHOICES %}
+          <li>
+            <form method="post" action="{% url 'invoice-status' invoice.pk %}">{% csrf_token %}
+              <input type="hidden" name="status" value="{{ value }}">
+              <button class="dropdown-item {% if invoice.status == value %}active{% endif %}" type="submit">Mark as {{ label }}</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#del"><i class="bi bi-trash3"></i></button>
+    </div>
+  </div>
+</div>
+
+<div id="print-area">
+  {% include "billing/_sheet.html" with sheet=original %}
+  <div class="copy-duplicate">{% include "billing/_sheet.html" with sheet=duplicate %}</div>
+</div>
+
+<div class="modal fade no-print" id="mail" tabindex="-1">
+  <div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'invoice-email' invoice.pk %}">{% csrf_token %}
+    <div class="modal-header"><h5 class="modal-title">Email invoice {{ invoice.invoice_num }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      {% if not email_configured %}<div class="alert alert-warning small">Email isn't set up yet - messages will only be printed in the server console.</div>{% endif %}
+      <div class="mb-3"><label class="form-label">To</label>
+        <input class="form-control" type="text" name="to" value="{{ email_to }}" placeholder="customer@example.com (separate several with commas)" required></div>
+      <div class="mb-3"><label class="form-label">Subject</label>
+        <input class="form-control" type="text" name="subject" value="{{ email_subject }}"></div>
+      <div class="mb-3"><label class="form-label">Message</label>
+        <textarea class="form-control" name="message" rows="7">{{ email_body }}</textarea></div>
+      <div class="mb-1"><label class="form-label">Attach PDF</label>
+        <select class="form-select" name="copies"><option value="1">Single copy</option><option value="2">Original + Duplicate</option></select></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success" type="submit">Send</button></div>
+  </form></div>
+</div>
+
+<div class="modal fade no-print" id="del" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Delete invoice?</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">Invoice <b>{{ invoice.invoice_num }}</b> will be removed permanently. If this number was already given to a customer, mark it <b>Cancelled</b> instead so your numbering has no gaps.</div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-bs-dismiss="modal">Keep</button>
+      <form method="post" action="{% url 'invoice-delete' invoice.pk %}">{% csrf_token %}<button class="btn btn-danger">Delete</button></form>
+    </div>
+  </div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function doPrint(two) {
+    document.body.classList.toggle("print-two", two);
+    window.print();
+  }
+  window.addEventListener("afterprint", () => document.body.classList.remove("print-two"));
+  document.getElementById("print-single").addEventListener("click", () => doPrint(false));
+  document.getElementById("print-two").addEventListener("click", () => doPrint(true));
+
+  document.querySelector("#mail form").addEventListener("submit", function () {
+    const btn = this.querySelector("button[type=submit]");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Sending...';
+  });
+</script>
+{% endblock %}

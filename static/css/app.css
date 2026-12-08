@@ -1,0 +1,11 @@
+body { background: #f4f5f7; padding-top: 64px; }
+.page { padding: 1rem 1.25rem 2rem; }
+.nav-logo { height: 32px; width: auto; mix-blend-mode: multiply; }
+.navbar .nav-link.active { color: #d20505; border-bottom: 3px solid #d20505; }
+.card { border-radius: .5rem; }
+.table > :not(caption) > * > * { vertical-align: middle; }
+.stat-card .value { font-size: 1.5rem; font-weight: 600; }
+.badge-status-PAID { background: #198754; }
+.badge-status-UNPAID { background: #fd7e14; }
+.badge-status-CANCELLED { background: #6c757d; }
+@media print { .no-print { display: none !important; } body { background: #fff; padding: 0; } .page { padding: 0; } }

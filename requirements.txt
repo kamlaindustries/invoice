@@ -1,0 +1,4 @@
+Django>=4.2,<6.1
+Pillow>=10.0        # company logo upload
+reportlab>=4.0      # PDF invoices
+python-dotenv>=1.0,<2.0  # load local environment variables from .env

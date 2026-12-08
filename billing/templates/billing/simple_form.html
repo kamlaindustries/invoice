@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block nav_products %}active{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-3">
+  <div class="col-md-8 col-lg-5">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h5 class="mb-3"><b>{{ title }}</b></h5>
+      <form method="post" id="simple-form">{% csrf_token %}
+        {% include "billing/_form_fields.html" %}
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary" type="submit">Save</button>
+          <a class="btn btn-outline-secondary" href="{% url 'products' %}">Cancel</a>
+        </div>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Product form convenience: SGST follows CGST, IGST = CGST + SGST.
+  (function () {
+    const cg = document.getElementById("id_cgst"), sg = document.getElementById("id_sgst"),
+          ig = document.getElementById("id_igst");
+    if (!cg || !sg || !ig) return;
+    const sum = () => { const v = (parseFloat(cg.value) || 0) + (parseFloat(sg.value) || 0);
+                        ig.value = v.toFixed(2); };
+    cg.addEventListener("input", () => { sg.value = cg.value; sum(); });
+    sg.addEventListener("input", sum);
+  })();
+</script>
+{% endblock %}

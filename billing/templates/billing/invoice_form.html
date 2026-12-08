@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if mode == "edit" %}Edit {{ invoice.invoice_num }}{% else %}New invoice{% endif %} - {{ company.name }}{% endblock %}
+{% block nav_home %}{% if mode == "create" %}active{% endif %}{% endblock %}
+{% block nav_invoices %}{% if mode == "edit" %}active{% endif %}{% endblock %}
+{% block content %}
+<form method="post" id="invoice-form">
+  {% csrf_token %}
+  <input type="hidden" name="customer" id="id_customer" value="{{ form.customer.value|default_if_none:'' }}">
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2">
+    <h4 class="mb-0"><i class="bi bi-receipt-cutoff"></i>
+      {% if mode == "edit" %}Editing invoice {{ invoice.invoice_num }}{% else %}Billing{% endif %}</h4>
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <label class="d-flex align-items-center gap-2 mb-0"><b>Bill Type:</b>{{ form.invoice_type }}</label>
+      <label class="d-flex align-items-center gap-2 mb-0"><b>Customer:</b>
+        <select class="form-select" id="customer-select"><option value="">-- Select a customer --</option></select></label>
+      <a href="{% url 'new_customer' %}" class="btn btn-outline-primary"><i class="bi bi-person-plus-fill"></i> Add Customer</a>
+    </div>
+  </div>
+  <div id="tax-hint" class="small text-muted mb-2"></div>
+
+  {% if form.errors or item_errors %}
+  <div class="alert alert-danger">
+    <b>Please fix the following:</b>
+    <ul class="mb-0">
+      {% for field, errs in form.errors.items %}{% for e in errs %}<li>{{ field }}: {{ e }}</li>{% endfor %}{% endfor %}
+      {% for e in item_errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="invoice-sheet">
+    <table class="inv-table" id="sheet">
+      <colgroup>{% for i in "x"|ljust:60 %}<col style="width:1.6667%">{% endfor %}</colgroup>
+      <tbody>
+        <tr>
+          <td colspan="20" style="border-right:none">GSTIN : {{ company.gstin }}</td>
+          <td colspan="20" style="text-align:center;border-left:none;border-right:none"><b>TAX INVOICE</b></td>
+          <td colspan="20" style="text-align:right;border-left:none">Original Copy</td>
+        </tr>
+        <tr>
+          <td colspan="30" style="vertical-align:top">
+            <div class="company-cell">
+              {% if company.logo %}<img class="inv-logo" src="{{ company.logo.url }}" alt="">{% endif %}
+              <div><b>{{ company.name|upper }}</b><br>{{ company.address|upper|linebreaksbr }}{% if company.phone %}<br>Mob. - {{ company.phone }}{% endif %}</div>
+            </div>
+          </td>
+          <td colspan="30" style="vertical-align:top">
+            <b>Billed to : </b><input class="cell-input fw-bold" style="width:75%" type="text" name="cust_name" id="id_cust_name" value="{{ form.cust_name.value|default_if_none:'' }}" required><br>
+            <b>Address : </b><input class="cell-input text-uppercase" style="width:75%" type="text" name="cust_add" id="id_cust_add" value="{{ form.cust_add.value|default_if_none:'' }}"><br>
+            <b>Place : </b><input class="cell-input text-uppercase" style="width:75%" type="text" name="cust_place" id="id_cust_place" value="{{ form.cust_place.value|default_if_none:'' }}"><br>
+            <b>GSTIN : </b><input class="cell-input text-uppercase" style="width:75%" type="text" name="cust_gstin" id="id_cust_gstin" maxlength="15" value="{{ form.cust_gstin.value|default_if_none:'' }}">
+          </td>
+        </tr>
+        <tr>
+          <td colspan="20"><b>Invoice No. : <span id="invoice-num">{{ invoice_num }}</span></b>{% if mode == "create" %} <small class="text-muted">(auto)</small>{% endif %}</td>
+          <td colspan="20"><b>Dated :</b> <input class="cell-input fw-bold" style="width:60%" type="date" name="date" id="id_date" value="{{ form.date.value|stringformat:'s'|slice:':10' }}" required></td>
+          <td colspan="20"><b>Place of supply :</b> <input class="cell-input fw-bold" style="width:55%" type="text" name="place_of_supply" id="id_place_of_supply" value="{{ form.place_of_supply.value|default_if_none:'' }}"></td>
+        </tr>
+        <tr class="no-print">
+          <td colspan="60" style="border:0;padding:8px 0 4px">
+            <button type="button" class="btn btn-outline-primary" id="add-item"><i class="bi bi-plus-lg"></i> Add item</button>
+          </td>
+        </tr>
+      </tbody>
+      <tbody>
+        <tr>
+          <td data-col="sn">S.N.</td>
+          <td data-col="name">Goods / Services supplied</td>
+          <td data-col="hsn">HSN/SAC</td>
+          <td data-col="qty">Qty</td>
+          <td data-col="unit">Unit</td>
+          <td data-col="price">List Price</td>
+          <td data-col="pct" data-mode="CGST/SGST">CGST (%)</td>
+          <td data-col="amt" data-mode="CGST/SGST">CGST Amt.</td>
+          <td data-col="pct" data-mode="CGST/SGST">SGST (%)</td>
+          <td data-col="amt" data-mode="CGST/SGST">SGST Amt.</td>
+          <td data-col="pct" data-mode="IGST">IGST (%)</td>
+          <td data-col="amt" data-mode="IGST">IGST Amt.</td>
+          <td data-col="total">Amount(&#8377;)</td>
+        </tr>
+      </tbody>
+      <tbody id="items"></tbody>
+      <tbody id="items-filler"></tbody>
+      <tbody>
+        <tr>
+          <td colspan="41">&nbsp;</td>
+          <td colspan="9">Freight Charges</td>
+          <td colspan="10">&#8377; <input class="cell-input" style="width:75%" type="number" step="0.01" min="0" name="freight_charges" id="id_freight_charges" value="{{ form.freight_charges.value|default_if_none:'0' }}"></td>
+        </tr>
+      </tbody>
+      <tbody id="summary"></tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-between mt-3">
+    <div class="d-flex gap-2">
+      {% if mode == "edit" %}<a class="btn btn-outline-secondary" href="{{ invoice.get_absolute_url }}">Cancel</a>{% endif %}
+      <button class="btn btn-success" type="submit">Save and Continue</button>
+    </div>
+  </div>
+</form>
+{{ data|json_script:"invoice-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/gst.js' %}"></script>
+<script src="{% static 'js/invoice_form.js' %}"></script>
+{% endblock %}
